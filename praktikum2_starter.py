@@ -311,6 +311,14 @@ STRATEGIES = {"Random": select_random, "Entropy": select_entropy, "Core-Set": se
 
 
 if __name__ == "__main__":
+
+    import json
+    import time
+    from sklearn.metrics import accuracy_score, f1_score
+    
+    from aufgabe1 import run_labeling_task1
+    from aufgabe2 import STRATEGIES, analyze_active_learning_task2
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="./data")
     parser.add_argument("--aufgabe", choices=["1", "2", "alle"], default="alle",
@@ -323,36 +331,65 @@ if __name__ == "__main__":
 
     # --- Aufgabe 1: Labeling ------------------------------------------------
     if args.aufgabe in ("1", "alle"):
-        # TODO: Aufgabe 1 (siehe Aufgabenblatt). y_test ist ein Tensor: zum Vergleich y_test.numpy()[items] nutzen.
-        #       Annotator*innen-CSVs mit sorted(glob("annotator_labels/*.csv")) einlesen, damit die Spalten immer
-        #       in derselben Reihenfolge stehen.
-        pass
+        run_labeling_task1(y_test.numpy())
 
-    # --- Aufgabe 2: Active Learning -----------------------------------------
+        # --- Aufgabe 2: Active Learning -----------------------------------------
     if args.aufgabe in ("2", "alle"):
+        os.makedirs("al_runs", exist_ok=True)
         pool = make_pool(len(X_train))
         X_pool, y_pool = X_train[pool], y_train[pool]
         y_pool_np = y_pool.numpy()
-        for name, strategy in STRATEGIES.items():
-            for seed in SEEDS:
-                rng = np.random.default_rng(seed)
-                labeled = cold_start(y_pool_np, rng)                             # gelabelte Pool-Indizes
-                for r in range(ROUNDS + 1):
-                    model = train_model(X_pool, y_pool, labeled, seed=seed * 1000 + r)  # TODO: Zeit messen (time.perf_counter())
-                    probs, emb = predict(model, X_pool)
-                    # TODO: Test-Accuracy auf X_test/y_test.numpy(); nach der letzten Runde F1 je Klasse (sklearn.metrics.f1_score)
-                    if r == ROUNDS:
-                        break
-                    unlabeled = np.setdiff1d(np.arange(len(pool)), labeled)     # ungelabelte Pool-Indizes
-                    new = strategy(unlabeled=unlabeled, batch_size=BATCH, probs=probs, emb=emb,
-                                   y=y_masked(y_pool_np, labeled), seed=seed * 1000 + r)
-                    # TODO: gewaehlte Indizes (Klassen: y_pool_np[new]) und Zeit der Auswahl festhalten
-                    new = np.asarray(new, dtype=int)
-                    assert len(np.unique(new)) == BATCH and np.isin(new, unlabeled).all(), \
-                        f"{name}: {BATCH} verschiedene Indizes aus unlabeled erwartet"
-                    labeled = np.concatenate([labeled, new])
-                # TODO: Ergebnisse dieses Laufs als JSON speichern (Inhalt siehe Aufgabenblatt)
-        # TODO: mit --plot_only (args.plot_only) den Loop oben ueberspringen; alle Abbildungen und Kennzahlen
-        #       entstehen dann nur aus den JSON-Dateien (im Testat wird das AL nicht erneut ausgefuehrt)
-        # TODO: Lernkurven (Mittel, Min/Max ueber Seeds), Label-Effizienz, F1 je Klasse, Klassenverteilung,
-        #       UMAP des Pools mit den gewaehlten Bildern etc.
+
+        if not args.plot_only:
+            y_test_np = y_test.numpy()
+            for name, strategy in STRATEGIES.items():
+                for seed in SEEDS:
+                    run_path = os.path.join("al_runs", f"{name}_seed{seed}.json")
+                    if os.path.exists(run_path):                                 # optional: Resume nach Abbruch
+                        print(f"{name} seed={seed}: {run_path} existiert bereits, überspringe.")
+                        continue
+
+                    rng = np.random.default_rng(seed)
+                    labeled = cold_start(y_pool_np, rng)                             # gelabelte Pool-Indizes
+                    n_labels_hist, acc_hist = [], []
+                    round_indices, train_times, select_times = [], [], []
+                    f1_per_class = None
+                    for r in range(ROUNDS + 1):
+                        t0 = time.perf_counter()
+                        model = train_model(X_pool, y_pool, labeled, seed=seed * 1000 + r)
+                        train_time = time.perf_counter() - t0
+                        probs, emb = predict(model, X_pool)
+
+                        test_probs, _ = predict(model, X_test)
+                        preds = test_probs.argmax(1)
+                        acc = accuracy_score(y_test_np, preds)
+                        n_labels_hist.append(len(labeled))
+                        acc_hist.append(float(acc))
+                        if r == ROUNDS:
+                            f1_per_class = f1_score(y_test_np, preds, average=None, labels=list(range(10))).tolist()
+                            break
+                        unlabeled = np.setdiff1d(np.arange(len(pool)), labeled)     # ungelabelte Pool-Indizes
+                        t1 = time.perf_counter()
+                        new = strategy(unlabeled=unlabeled, batch_size=BATCH, probs=probs, emb=emb,
+                                       y=y_masked(y_pool_np, labeled), seed=seed * 1000 + r)
+                        select_time = time.perf_counter() - t1
+                        new = np.asarray(new, dtype=int)
+                        assert len(np.unique(new)) == BATCH and np.isin(new, unlabeled).all(), \
+                            f"{name}: {BATCH} verschiedene Indizes aus unlabeled erwartet"
+                        round_indices.append(new.tolist())
+                        train_times.append(train_time)
+                        select_times.append(select_time)
+                        labeled = np.concatenate([labeled, new])
+
+                    with open(run_path, "w", encoding="utf-8") as f:
+                        json.dump({
+                            "strategy": name, "seed": int(seed),
+                            "n_labels": n_labels_hist, "test_accuracy": acc_hist,
+                            "f1_per_class": f1_per_class,
+                            "round_indices": round_indices,
+                            "train_time_s": train_times, "select_time_s": select_times,
+                        }, f, indent=4)
+                    print(f"{name} seed={seed}: fertig, Test-Accuracy nach {n_labels_hist[-1]} Labels = {acc_hist[-1]:.4f}")
+
+        # entsteht immer aus den JSON-Dateien in al_runs/ (auch bei --plot_only)
+        analyze_active_learning_task2(X_pool, y_pool_np, runs_dir="al_runs", out_dir="output")
