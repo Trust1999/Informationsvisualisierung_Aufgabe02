@@ -327,27 +327,47 @@ if __name__ == "__main__":
                         help="Aufgabe 2 nur aus den gespeicherten JSON-Dateien auswerten, ohne Training")
     args = parser.parse_args()
     torch.set_num_threads(max(1, os.cpu_count() or 1))
+
+    # --plot_only liest ausschließlich die gespeicherten JSON-Dateien.
+    if args.plot_only:
+        if args.aufgabe == "1":
+            parser.error("--plot_only ist nur für Aufgabe 2 vorgesehen.")
+        analyze_active_learning_task2(runs_dir="al_runs", out_dir="output")
+        raise SystemExit(0)
+
     X_train, y_train, X_test, y_test, raw_test = load_fmnist(args.data)
 
     # --- Aufgabe 1: Labeling ------------------------------------------------
     if args.aufgabe in ("1", "alle"):
         run_labeling_task1(y_test.numpy())
 
-        # --- Aufgabe 2: Active Learning -----------------------------------------
+    # --- Aufgabe 2: Active Learning -----------------------------------------
     if args.aufgabe in ("2", "alle"):
         os.makedirs("al_runs", exist_ok=True)
         pool = make_pool(len(X_train))
         X_pool, y_pool = X_train[pool], y_train[pool]
         y_pool_np = y_pool.numpy()
 
+        # UMAP einmalig berechnen und in jeder Laufdatei mitarchivieren.
+        from aufgabe2 import _umap_projection
+        umap_projection = _umap_projection(X_pool, "output")
+
         if not args.plot_only:
             y_test_np = y_test.numpy()
             for name, strategy in STRATEGIES.items():
                 for seed in SEEDS:
                     run_path = os.path.join("al_runs", f"{name}_seed{seed}.json")
-                    if os.path.exists(run_path):                                 # optional: Resume nach Abbruch
-                        print(f"{name} seed={seed}: {run_path} existiert bereits, überspringe.")
-                        continue
+                    if os.path.exists(run_path):  # Resume nur bei vollständigem JSON-Format
+                        try:
+                            with open(run_path, encoding="utf-8") as old_file:
+                                old_data = json.load(old_file)
+                            complete = "pool_labels" in old_data and "umap_projection" in old_data
+                        except (OSError, json.JSONDecodeError):
+                            complete = False
+                        if complete:
+                            print(f"{name} seed={seed}: {run_path} existiert bereits, überspringe.")
+                            continue
+                        print(f"{name} seed={seed}: alte Laufdatei ohne Plot-Metadaten wird neu berechnet.")
 
                     rng = np.random.default_rng(seed)
                     labeled = cold_start(y_pool_np, rng)                             # gelabelte Pool-Indizes
@@ -388,6 +408,8 @@ if __name__ == "__main__":
                             "f1_per_class": f1_per_class,
                             "round_indices": round_indices,
                             "train_time_s": train_times, "select_time_s": select_times,
+                            "pool_labels": y_pool_np.tolist(),
+                            "umap_projection": umap_projection.tolist(),
                         }, f, indent=4)
                     print(f"{name} seed={seed}: fertig, Test-Accuracy nach {n_labels_hist[-1]} Labels = {acc_hist[-1]:.4f}")
 

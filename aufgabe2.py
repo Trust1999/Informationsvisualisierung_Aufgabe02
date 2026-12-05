@@ -60,22 +60,24 @@ def _ordered_names(names):
 # Auswertung (Teilaufgaben 2-5): wird nach dem Trainings-Loop im Starter
 # aufgerufen (dort auch bei --plot_only, dann ohne vorheriges Training).
 # ---------------------------------------------------------------------------
-def analyze_active_learning_task2(X_pool, y_pool_np, runs_dir="al_runs", out_dir="output"):
-    """X_pool: Pool-Bilder (fuer die UMAP-Projektion), y_pool_np: Pool-Labels als
-    numpy-Array (fuer Klassenverteilung/UMAP-Einfaerbung). Liest alle JSONs aus
-    runs_dir und erzeugt a2_lernkurven.png, a2_f1_heatmap.png,
-    a2_klassenverteilung.png, a2_umap.png sowie a2_kennzahlen.txt in out_dir."""
+def analyze_active_learning_task2(X_pool=None, y_pool_np=None, runs_dir="al_runs", out_dir="output"):
+    """Erzeugt alle Aufgabe-2-Ausgaben ausschließlich aus den gespeicherten JSONs."""
     os.makedirs(out_dir, exist_ok=True)
     runs = _load_runs(runs_dir)
     if not runs:
         print(f"Keine AL-Laufdateien in {runs_dir} gefunden - keine Abbildungen erzeugt.")
         return
 
+    # Pool-Labels und UMAP-Koordinaten werden aus den Laufdateien gelesen.
+    first_run = next(iter(next(iter(runs.values()))))
+    y_pool_np = np.asarray(first_run["pool_labels"], dtype=int)
+    proj = np.asarray(first_run["umap_projection"], dtype=float)
+
     summary = []
     _plot_learning_curves(runs, out_dir, summary)
     _plot_f1_heatmap(runs, out_dir, summary)
     _plot_query_class_distribution(runs, y_pool_np, out_dir)
-    _plot_umap(runs, X_pool, y_pool_np, out_dir)
+    _plot_umap(runs, proj, y_pool_np, out_dir)
     _write_summary(summary, out_dir)
     print(f"Aufgabe 2: Abbildungen und Kennzahlen gespeichert in {out_dir}")
 
@@ -194,8 +196,7 @@ def _umap_projection(X_pool, out_dir):
     return proj
 
 
-def _plot_umap(runs, X_pool, y_pool_np, out_dir):
-    proj = _umap_projection(X_pool, out_dir)
+def _plot_umap(runs, proj, y_pool_np, out_dir):
     names = _ordered_names(runs.keys())
     fig, axes = plt.subplots(1, len(names), figsize=(5 * len(names), 5.5), squeeze=False)
     axes = axes[0]
