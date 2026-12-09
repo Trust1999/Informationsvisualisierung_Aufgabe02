@@ -1,0 +1,178 @@
+1.1:
+Fleiss' Kappa: 0.5608
+Cohen's Kappa Anton_Unger-Paul_Schauer: 0.5282
+Cohen's Kappa Anton_Unger-Yannik_Schwindack: 0.6351
+Cohen's Kappa Paul_Schauer-Yannik_Schwindack: 0.5288
+Accuracy Anton_Unger: 33.3%
+Accuracy Paul_Schauer: 43.3%
+Accuracy Yannik_Schwindack: 40.0%
+Dissens: 15 Bilder; einig aber falsch: 10 Bilder
+
+Cohen's Kappa misst, wie stark zwei Personen bei der Klassifikation derselben Bilder übereinstimmen.
+Ein einfacher Prozentwert würde nur angeben, bei wie vielen Bildern beide dasselbe Label vergeben haben.
+Cohen's Kappa berücksichtigt zusätzlich, dass Übereinstimmungen auch zufällig entstehen können.
+
+Fleiss Kappa vergleicht die Übereinstimmung von mehreren Personen
+
+
+1.2:
+Gleichstände: 36; Mehrheitsaccuracy: 80,5%
+
+
+1.3:
+Dawid–Skene ist ein probabilistisches Verfahren zur Zusammenfassung von Labels mehrerer Annotator*innen.
+Im Gegensatz zum Mehrheitsentscheid berücksichtigt Dawid–Skene, dass verschiedene Personen unterschiedlich zuverlässig sind und bestimmte Klassen häufiger miteinander verwechseln.
+Das Verfahren kennt die tatsächlichen Labels nicht. Es versucht, sie aus den Antworten aller Personen zu schätzen.
+Dafür verwendet es das Expectation-Maximization-Verfahren (EM).
+Expectation
+Für jedes Bild wird geschätzt, mit welcher Wahrscheinlichkeit es zu jeder der zehn Klassen gehört. Dabei werden die aktuellen Zuverlässigkeitsschätzungen der Personen berücksichtigt.
+Maximization
+Anhand der geschätzten Klassenwahrscheinlichkeiten werden die Fehlermuster beziehungsweise Konfusionsmatrizen der Personen neu geschätzt.
+
+Konfusionsmatrizen: Eine Zeile beschreibt die angenommene wahre Klasse; die Spalten geben an, welche Labels eine Person stattdessen vergibt.
+Die Diagonale beschreibt die Wahrscheinlichkeit korrekter Zuordnungen je Klasse. Die übrigen Einträge beschreiben Verwechslungen.
+
+Dawid-Skene: Accuracy 85.5%
+Annotator        DS-Zuverlaessigkeit  Tatsaechliche Accuracy
+annotator_a                    0.769                   0.880
+annotator_b                    0.756                   0.610
+annotator_c                    0.733                   0.655
+annotator_d                    0.766                   0.580
+annotator_e                    0.400                   0.435
+Dawid-Skene richtig / Mehrheit falsch: 22
+Mehrheit richtig / Dawid-Skene falsch: 12
+
+
+1.4:
+Woran ensteht Dissens und falsche Übereinstimmung jeweils, und was folgt daraus für κ als Qualitätsmaß?
+15/30
+Bilder mit unterschiedlichen Antworten
+
+10/30
+Alle einig, aber offiziell falsch
+
+Gründe: 
+niedrige Auflösung
+mehrdeutige Labels
+unterschiedliche Interpretation der Labels
+
+Was folgt daraus für κ?
+Kappa misst Übereinstimmung, aber nicht die inhaltliche Korrektheit der Labels.
+
+Wie unterscheiden sich die fünf anonymen Annotator*innen? 
+Annotator A – tatsächliche Accuracy 88 %
+A ist die zuverlässigste Person.
+Die Fehler sind relativ selten und verteilen sich auf verschiedene Klassen. In euren Daten werden beispielsweise vereinzelt Mäntel oder Kleider als T-Shirts klassifiziert.
+Dawid–Skene unterschätzt die Person mit einer geschätzten Zuverlässigkeit von 76,9 %.
+
+Annotator B – tatsächliche Accuracy 61 %
+B verwechselt besonders häufig ähnliche Oberbekleidung:
+- Hemd → Mantel: 9 Bilder.
+- Hemd → Pullover: 8 Bilder.
+- T-Shirt/Top → Hemd: 7 Bilder.
+Dawid–Skene überschätzt B mit 75,6 % Zuverlässigkeit deutlich.
+
+Annotator C – tatsächliche Accuracy 65,5 %
+C besitzt auffällige systematische Verwechslungen:
+- Hemd → T-Shirt/Top: 43 Bilder.
+- Pullover → Mantel: 26 Bilder.
+Die geschätzte Zuverlässigkeit beträgt 73,3 % und liegt damit über der tatsächlichen Accuracy.
+
+Annotator D – tatsächliche Accuracy 58 %
+D verwechselt besonders häufig:
+- Hemd → T-Shirt/Top: 11 Bilder.
+- Hemd → Pullover: 9 Bilder.
+- Hemd → Mantel: 8 Bilder.
+Die tatsächliche Accuracy liegt nur bei 58 %, obwohl Dawid–Skene 76,6 % schätzt.
+
+Annotator E – tatsächliche Accuracy 43,5 %
+E ist die schwächste Person.
+Es treten auch Verwechslungen zwischen sehr unterschiedlichen Klassen auf, beispielsweise Hemd → Hose oder Pullover → Stiefelette.
+Die geschätzte Zuverlässigkeit von 40 % liegt relativ nahe an der tatsächlichen Accuracy.
+
+Wann ist Dawid–Skene besser als die Mehrheit, wann nicht?
+Ist besser, wenn es die Fehlermuster der Personen richtig einschätzt
+Ist schlechter, wenn die Fehlermuster falsch eingeschätzt werden, besonders dann wenn mehrere Personen dieselben systematischen Fehler machen 
+
+Wessen Fehler übernimmt Dawid–Skene? Was folgt daraus für die Zuverlässigkeit der übrigen?
+Annotator	Übereinstimmungen mit falschen Dawid–Skene-Labels
+A		0
+B		21
+C		7
+D		24
+E		4
+Die Angaben überschneiden sich, da mehrere Personen dieselbe falsche Klasse wählen können.
+Die Konsequenz: Wenn Dawid–Skene eine falsche Klasse für richtig hält, können die Personen, die genau diese Klasse vergeben haben, in der Schätzung zuverlässiger erscheinen.
+Andere Personen, die tatsächlich richtig lagen, können dagegen unterschätzt werden.
+
+Welche Voraussetzungen macht Dawid–Skene?
+• Bedingte Unabhängigkeit der Bewerter. Alle Annotatorinnen und Annotatoren arbeiten völlig unabhängig voneinander. Kennt man das wahre Label eines Objekts, beeinflusst die Bewertung einer Person nicht die Bewertung einer anderen (keine Absprachen oder gegenseitigen Beeinflussungen)
+• Unabhängigkeit der Datenpunkte (i.i.d.). Die einzelnen Datenpunkte sind unabhängig und identisch verteilt. Das wahre Label eines Objekts folgt einer festen, globalen Klassenverteilung (Prior), ohne dass vorherige Objekte die Wahrscheinlichkeit des nächsten Objekts verändern
+• Feste Konfusionsmatrix pro Person. Jede bewertende Person besitzt eine eigene, unveränderliche Fehlermatrix. Die Wahrscheinlichkeit, dass Person A ein wahres „Ja“ fälschlicherweise als „Nein“ einstuft, bleibt über den gesamten Datensatz hinweg gleich (keine Lerneffekte oder Ermüdung)
+• Gleiche Schwierigkeit aller Datenpunkte. Das Modell unterscheidet nicht zwischen leichten und schweren Beispielen. Ein Fehler hängt allein von der Kompetenz der bewertenden Person und der wahren Klasse ab, nicht davon, wie mehrdeutig ein einzelnes Bild oder ein einzelner Text ist
+
+2.1:
+Welche Strategie ist besser als Random, ab wie vielen Labels, und liegt sie außerhalb der Spannweite der Random-Seeds?
+Hier nehme ich mal Antons Antwort, da ich aus meinen Lernkurven nicht viel ablesen kann
+An sich nur BADGE übertrifft Random robust: bei 250 Labels liegt BADGE bei 0,7916 (Spanne 0,7790–0,7990) gegenüber Random bei 0,7658 (0,7505–0,7784)
+der schlechteste BADGE-Seed liegt damit knapp über dem besten Random-Seed, die Spannweiten überlappen am Ende nicht mehr
+Entropy (0,7431; 0,7203–0,7605) und Core-Set (0,7524; 0,7466–0,7720) liegen dagegen im Mittel sogar unter Random, mit deutlich überlappender Spannweite – beide bringen also keinen gesicherten Vorteil
+In der Lernkurve trennt sich BADGE schon früh ab: an Seed 0 liegen alle vier Strategien bei 50 Labels identisch bei 0,668 (Cold Start ist ja gleich
+BADGE zieht ab ~70–90 Labels sichtbar davon, erreicht bei ~150 Labels bereits das Niveau, das Random erst mit vollen 250 Labels erreicht (~0,766), und übertrifft ab ~210–230 Labels sogar den besten Random-Lauf mit vollem Budget
+grob geschätzt spart BADGE hier also etwa 40 % des Label-Budgets gegenüber Random – für Entropy und Core-Set lässt sich das nicht sagen, da sie Random im Mittel gar nicht schlagen
+
+Welche Klassen fragt Entropy bevorzugt an?
+Entropy fragt mit am meisten Hemd an , dahinter Kleid, Mantel, Pullover und Tasche; am seltensten Sneaker und Stiefelette
+deckt sich mit den ungefähr mit den schwächsten Klassen aus Aufgabe 1
+In Praktikum 1 war Hemd die schwächste Klasse des CNN. Es gab besonders viele Verwechslungen zwischen Hemden und anderen Oberteilen
+Auch beim manuellen Labeling gab es Schwierigkeiten, ähnliche Kleidungsstücke dieser Klassen eindeutig zu unterscheiden
+Deshalb ist es plausibel, dass das Modell bei solchen Bildern häufig unsicher ist und Entropy sie bevorzugt auswählt
+
+Verbessert Entropy dadurch auch die F1-Werte der häufig angefragten Klassen?
+Nicht wirklich
+Obwohl Entropy viele Hemden auswählt, wird der F1-Score dieser Klasse sogar etwas schlechter
+Auch Pullover, Mantel und T-Shirt/Top schneiden schlechter ab
+Bei Kleidern und Taschen gibt es dagegen kleine Verbesserungen
+
+Warum könnte Uncertainty Sampling hier versagen?
+1. Unsicherheit ist nicht gleich Informationsgewinn.
+	Ein Bild kann sehr unsicher sein, weil es grundsätzlich schwer erkennbar ist. Zusätzliche Labels solcher Bilder helfen dem Modell möglicherweise nur wenig.
+
+2. Redundante Anfragen.
+	Entropy berücksichtigt nicht direkt, ob die ausgewählten Bilder untereinander ähnlich sind.
+
+	Dadurch könnten viele ähnliche Hemden ausgewählt werden, obwohl eine vielfältigere Auswahl informativer wäre.
+
+3. Vernachlässigung anderer Klassen.
+	Das Modell konzentriert sich stark auf unsichere Bereiche.
+
+Welches Problem könnte Core-Set bei der Auswahl der Bilder haben?
+Core-Set wählt besonders viele Taschen aus:
+- Core-Set: 201 Taschen.
+- Random: 96 Taschen.
+Gleichzeitig wählt Core-Set vergleichsweise wenige Sneaker und Stiefeletten.
+Core-Set versucht, räumlich weit entfernte Bilder auszuwählen.
+Ein Bild kann im Embedding-Raum weit entfernt sein, weil es ungewöhnlich aussieht. Das bedeutet aber nicht automatisch, dass es eine besonders hilfreiche Information über die Entscheidungsgrenzen liefert.
+Außerdem stammen die Embeddings vom aktuellen CNN, das besonders am Anfang des Active Learnings erst mit wenigen Bildern trainiert wurde.
+Die gelernten Distanzen können deshalb noch unzuverlässig sein.
+
+Wo liegen die von Entropy, Core-Set und BADGE gewählten Bilder in der UMAP-Projektion im Vergleich zu Random: im Inneren der Klassen, an den Rändern, zwischen zwei Klassen? Passt das zu euren Antworten zu Entropy und Core-Set?
+Random
+Random wählt Bilder über den gesamten Pool verteilt aus.
+Die Punkte liegen sowohl im Inneren von Klassengruppen als auch an deren Rändern und in Übergangsbereichen.
+Das entspricht dem zufälligen Auswahlprinzip.
+
+Entropy
+Viele Entropy-Anfragen liegen in Bereichen, in denen ähnliche Oberteilklassen zusammenliegen.
+Das passt zur Annahme, dass das CNN dort besonders unsicher ist.
+Es werden also häufiger Bilder ausgewählt, die in mehrdeutigen beziehungsweise gemischten Regionen liegen.
+
+Core-Set
+Core-Set wählt stärker über unterschiedliche Bereiche verteilt aus und berücksichtigt auch Randbereiche.
+Das passt zum Ziel, den Embedding-Raum möglichst gut abzudecken.
+Die Auswahl ist aber nicht unbedingt gleichmäßig über die Klassen verteilt, was eure hohen Anfragezahlen bei Taschen zeigen.
+
+BADGE
+BADGE berücksichtigt ebenfalls viele schwierigere Bereiche, beispielsweise bei Oberbekleidung.
+Gleichzeitig werden auch andere Regionen ausgewählt.
+Das passt zur Kombination aus Unsicherheit und Diversität.
