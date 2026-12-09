@@ -1,0 +1,71 @@
+1. Labeling
+Bilder, bei denen ihr euch uneinig seid, und die, bei denen ihr euch einig seid, aber vom offiziellen Label abweicht
+Woran liegt es jeweils?
+- mehrdeutige Bilder
+- Wahrnehmungsfehler
+Was folgt daraus für Fleiss Kappa als Qualitätsmaß?
+-Fleiss Kappa (ca. 0,56) misst die Einigkeit untereinander (Inter-Annotator Agreement), nicht Korrektheit gegenüber Ground Truth
+-hoher Fleiss-Kappa-Wert bedeutet, dass Gruppe konsistent entscheidet -> aber Gruppe kann gemeinsam falsch liegen 
+
+Wie unterscheiden sich die fünf anonymen Annotator*innen?
+Beschreibt für jede Person, wie zuverlässig sie laut Dawid–Skene ist und welche Verwechslungen sie macht.
+-Annotator A: Tatsächliche Accuracy ca. 88%, geschätzte Zuverlässigkeit ca. 0,77 (überwiegend korrekt)
+-Annotator B & C: Tatsächliche Accuracies bei 61% bzw. 65,5%; geschätzte Zuverlässigkeiten bei ca. 0,76 bzw. 0,73 (moderate Verwechslungen zwischen ähnlichen Klassen)
+-Annotator D: Tatsächliche Accuracy ca. 58%, geschätzte Zuverlässigkeit ca. 0,77
+-Annotator E: Tatsächliche Accuracy ca. 39,9%, geschätzte Zuverlässigkeit 0,40 (sehr hohe Fehlerquote, weicht stark von anderen ab)
+Wo weicht die Schätzung von der tatsächlichen Konfusionsmatrix ab?
+a: wird bei Klasse 3 unterschätzt
+b: DS überschätzt zum Teil Genauigkeit
+c: DS schätzt Labeling fast perfekt ein
+d: überschätzt bei Klasse 0 und 9
+e: DS schätzt Labeling sehr gut ein
+Wessen Fehler übernimmt Dawid–Skene, und was folgt daraus für die geschätzte Zuverlässigkeit der übrigen?
+- die Fehler von c werden größtenteils übernommen
+- Verwechslungen der Oberteile von b und d werden übernommen
+-> Verwechslungen werden als Wahrheit übernommen und dadurch vergleichsweise korrekter annotator a unterschätzt
+
+Wann liegt Dawid–Skene besser als die Mehrheit, wann nicht? 
+-besser: 2, 3, 6, 7
+-schlechter: 0,4,9
+Was setzt die Methode voraus?
+-bedingte Unabhängigkeit der Annotator:innen
+
+2. Active Learning
+Welche Strategie ist besser als Random, ab wie vielen Labels, und liegt sie außerhalb der Spannweite der Random-Seeds?
+- Badge schlägt Random durchgehend (vor allem ab 70), übertrifft Spannweite ab 130
+Nach wie vielen Labels ist sie so gut wie Random mit dem gesamten Budget?
+-bei ca. 170 Labels
+
+Welche Klassen fragt Entropy bevorzugt an?
+- Hemd, Tasche, Kleid, Pullover, Mantel
+Vergleicht mit den Verwechslungspaaren aus Praktikum 1 und mit dem Dissens aus Aufgabe 1
+- deckt sich mit Verwechslungspaaren aus Praktikum 1
+- deckt sich mit dem Dissens aus Aufgabe 1
+Wird dadurch auch der F1-Wert dieser Klassen besser?
+-nein, F1-Wert sinkt trotzdem
+
+Warum könnte Uncertainty Sampling hier versagen?
+-Entropy: wählt mehrdeutige Ausreißer, hat keine Batch Diversität (Top-20)
+-Core-Set: wählt auch Ausreißer, statt auf Modellunsicherheit zu achten
+
+Wo liegen die von Entropy, Core-Set und BADGE gewählten Bilder in der UMAP-Projektion im Vergleich zu Random: im Inneren der Klassen, an den Rändern, zwischen zwei Klassen?
+Passt das zu euren Antworten zu Entropy und Core-Set?
+-Lage im Raum:
+
+    -Entropy wählt Bilder primär an den Rändern zwischen verschiedenen Klassen (bevorzugte Wahl mehrdeutiger Bilder)
+
+    -Core-Set gleichmäßig verteilt
+
+    -BADGE wählt Kombination aus Unsicherheit und Diversität (sowohl an den Grenzen als auch in dichteren Clustern)
+
+-> deckt sich mit den theoretischen Eigenschaften der Algorithmen 
+
+
+
+
+
+
+
+
+
+
